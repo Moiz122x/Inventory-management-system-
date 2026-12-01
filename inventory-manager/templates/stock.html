@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+{% block eyebrow %}Warehouse{% endblock %}
+{% block heading %}Stock movements{% endblock %}
+{% block actions %}
+  <a class="button" href="{{ url_for('stock_export', type=movement_type, q=search) }}">Export CSV</a>
+{% endblock %}
+{% block content %}
+  <section class="panel form-panel">
+    <h2>Record a movement</h2>
+    <form method="post" class="grid-form" id="stock-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        Product
+        <select name="product_id" id="stock-product" required>
+          <option value="">Select</option>
+          {% for product in products %}
+            <option value="{{ product.id }}" data-qty="{{ product.quantity }}">{{ product.name }} ({{ product.sku }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Type
+        <select name="movement_type" id="movement-type" required>
+          <option value="in">Stock in</option>
+          <option value="out">Stock out</option>
+          <option value="adjustment">Adjustment (+/−)</option>
+        </select>
+      </label>
+      <label>
+        Quantity
+        <input name="quantity" id="movement-qty" type="number" step="1" required>
+      </label>
+      <label>
+        Note
+        <input name="note" maxlength="200" placeholder="Optional reason">
+      </label>
+      <div class="form-actions wide">
+        <button class="button primary" type="submit">Update stock</button>
+        <p class="hint" id="stock-hint">On hand: select a product. Stock out uses a positive quantity. Adjustment uses a positive number to add and a negative number to remove.</p>
+      </div>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>History</h2>
+    </div>
+    <p class="hint">Every stock change — opening stock, manual movements, sales, purchases, and reversals — is recorded here.</p>
+    <form class="filters" method="get" style="margin-top: 0.75rem; margin-bottom: 0.75rem;">
+      <label>
+        Search
+        <input name="q" value="{{ search }}" placeholder="Product, SKU, or note">
+      </label>
+      <label>
+        Type
+        <select name="type">
+          <option value="">All</option>
+          <option value="in" {{ 'selected' if movement_type == 'in' else '' }}>In</option>
+          <option value="out" {{ 'selected' if movement_type == 'out' else '' }}>Out</option>
+          <option value="adjustment" {{ 'selected' if movement_type == 'adjustment' else '' }}>Adjustment</option>
+        </select>
+      </label>
+      <button class="button" type="submit">Filter</button>
+      {% if movement_type or search %}
+        <a class="button" href="{{ url_for('stock') }}">Clear</a>
+      {% endif %}
+    </form>
+    {% if movements %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>When</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th></tr>
+          </thead>
+          <tbody>
+            {% for movement in movements %}
+              <tr>
+                <td>{{ movement.created_at }}</td>
+                <td>{{ movement.product_name }} <small>{{ movement.sku }}</small></td>
+                <td><span class="badge">{{ movement.movement_type }}</span></td>
+                <td>
+                  {% if movement.movement_type == 'out' %}-{{ movement.quantity }}
+                  {% elif movement.movement_type == 'adjustment' %}{{ '%+d'|format(movement.quantity) }}
+                  {% else %}+{{ movement.quantity }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% if movement.transaction_id %}
+                    <a href="{{ url_for('transaction_detail', transaction_id=movement.transaction_id) }}">{{ movement.note or 'View transaction' }}</a>
+                  {% else %}
+                    {{ movement.note or '—' }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No stock movements match this view.</p>
+    {% endif %}
+  </section>
+{% endblock %}

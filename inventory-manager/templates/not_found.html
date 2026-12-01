@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block eyebrow %}404{% endblock %}
+{% block heading %}That page is not here{% endblock %}
+{% block content %}
+  <section class="panel">
+    <p class="empty">The link does not match a page in Ledger.</p>
+    <a class="button primary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+  </section>
+{% endblock %}

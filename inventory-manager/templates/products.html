@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block eyebrow %}Catalog{% endblock %}
+{% block heading %}Products{% endblock %}
+{% block actions %}
+  <a class="button" href="{{ url_for('products_export', q=search, category=category_id, low='1' if low_stock_only else None, status=status) }}">Export CSV</a>
+  <a class="button primary" href="{{ url_for('product_new') }}">Add product</a>
+{% endblock %}
+{% block content %}
+  <form class="filters" method="get">
+    <label>
+      Search
+      <input name="q" value="{{ search }}" placeholder="Name or SKU">
+    </label>
+    <label>
+      Category
+      <select name="category">
+        <option value="">All</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {{ 'selected' if category_id == category.id else '' }}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Status
+      <select name="status">
+        <option value="active" {{ 'selected' if status == 'active' else '' }}>Active</option>
+        <option value="archived" {{ 'selected' if status == 'archived' else '' }}>Archived</option>
+        <option value="all" {{ 'selected' if status == 'all' else '' }}>All</option>
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" name="low" value="1" {{ 'checked' if low_stock_only else '' }}>
+      Low stock only
+    </label>
+    <button class="button" type="submit">Filter</button>
+    {% if search or category_id or low_stock_only or status != 'active' %}
+      <a class="button" href="{{ url_for('products') }}">Clear</a>
+    {% endif %}
+  </form>
+  <section class="panel">
+    {% if products %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Supplier</th>
+              <th>Cost</th>
+              <th>Sell</th>
+              <th>On hand</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('product_edit', product_id=product.id) }}">{{ product.name }}</a>
+                  {% if not product.is_active %}
+                    <span class="badge muted">Archived</span>
+                  {% endif %}
+                  <small>{{ product.sku }}</small>
+                </td>
+                <td>{{ product.category_name or '—' }}</td>
+                <td>{{ product.supplier_name or '—' }}</td>
+                <td>{{ product.cost_price|money }}</td>
+                <td>{{ product.sell_price|money }}</td>
+                <td>
+                  {{ product.quantity }}
+                  {% if product.is_active and product.quantity <= product.reorder_level %}
+                    <span class="badge warn">Low</span>
+                  {% endif %}
+                </td>
+                <td class="row-actions">
+                  <a href="{{ url_for('product_edit', product_id=product.id) }}">Edit</a>
+                  <form method="post" action="{{ url_for('product_archive', product_id=product.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                    <button class="linkish" type="submit">{{ 'Restore' if not product.is_active else 'Archive' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('product_delete', product_id=product.id) }}" data-confirm="Delete {{ product.name }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="linkish danger" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No products match this view.</p>
+    {% endif %}
+  </section>
+{% endblock %}

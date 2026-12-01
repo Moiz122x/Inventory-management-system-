@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ txn.txn_type|title }} {{ txn.txn_date }}{% endblock %}
+{% block eyebrow %}Books{% endblock %}
+{% block heading %}{{ txn.txn_type|title }} #{{ txn.id }}{% endblock %}
+{% block actions %}
+  <a class="button" href="{{ url_for('transaction_edit', transaction_id=txn.id) }}">Edit</a>
+  <form method="post" action="{{ url_for('transaction_delete', transaction_id=txn.id) }}" data-confirm="Delete this {{ txn.txn_type }} and reverse its stock?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button danger" type="submit">Delete and reverse stock</button>
+  </form>
+{% endblock %}
+{% block content %}
+  <section class="stat-grid compact {{ 'four' if txn.txn_type == 'sale' else '' }}">
+    <article class="stat">
+      <p>Date</p>
+      <strong>{{ txn.txn_date }}</strong>
+    </article>
+    <article class="stat">
+      <p>{{ 'Customer' if txn.txn_type == 'sale' else 'Supplier' }}</p>
+      <strong>{{ txn.party_name }}</strong>
+      {% if txn.txn_type == 'sale' and txn.customer_name %}
+        <span>Linked customer</span>
+      {% elif txn.txn_type == 'purchase' and txn.supplier_name %}
+        <span>Linked supplier</span>
+      {% endif %}
+    </article>
+    <article class="stat">
+      <p>Total</p>
+      <strong>{{ txn.total|money }}</strong>
+    </article>
+    {% if txn.txn_type == 'sale' %}
+      <article class="stat {{ 'good' if txn.profit > 0 else '' }}">
+        <p>Gross profit</p>
+        <strong>{{ txn.profit|money }}</strong>
+        <span>COGS {{ txn.cost_total|money }}</span>
+      </article>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Qty</th>
+            <th>Unit price</th>
+            {% if txn.txn_type == 'sale' %}
+              <th>Unit cost</th>
+              <th>Profit</th>
+            {% endif %}
+            <th>Line</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.product_name }}</td>
+              <td>{{ item.sku }}</td>
+              <td>{{ item.quantity }}</td>
+              <td>{{ item.unit_price|money }}</td>
+              {% if txn.txn_type == 'sale' %}
+                <td>{{ item.unit_cost|money }}</td>
+                <td>{{ item.line_profit|money }}</td>
+              {% endif %}
+              <td>{{ item.line_total|money }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="hint"><a href="{{ url_for('transactions') }}">Back to transactions</a></p>
+  </section>
+{% endblock %}

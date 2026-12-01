@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block eyebrow %}Catalog{% endblock %}
+{% block heading %}Categories{% endblock %}
+{% block content %}
+  <section class="panel form-panel">
+    <h2>{{ 'Edit category' if editing else 'New category' }}</h2>
+    <form method="post" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if editing %}
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="id" value="{{ editing.id }}">
+      {% endif %}
+      <label>
+        Name
+        <input name="name" value="{{ editing.name if editing else '' }}" required maxlength="80">
+      </label>
+      <button class="button primary" type="submit">{{ 'Save' if editing else 'Add category' }}</button>
+      {% if editing %}
+        <a class="button" href="{{ url_for('categories') }}">Cancel</a>
+      {% endif %}
+    </form>
+  </section>
+  <section class="panel">
+    {% if categories %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Products</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+              <tr>
+                <td>{{ category.name }}</td>
+                <td>{{ category.product_count }}</td>
+                <td class="row-actions">
+                  <a href="{{ url_for('categories', edit=category.id) }}">Edit</a>
+                  <form method="post" action="{{ url_for('delete_category', category_id=category.id) }}" data-confirm="Delete {{ category.name }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="linkish danger" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No categories yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block eyebrow %}Books{% endblock %}
+{% block heading %}Transactions{% endblock %}
+{% block actions %}
+  <a class="button" href="{{ url_for('transactions_export', type=txn_type, q=search) }}">Export CSV</a>
+  <a class="button" href="{{ url_for('transaction_new', type='sale') }}">New sale</a>
+  <a class="button primary" href="{{ url_for('transaction_new', type='purchase') }}">New purchase</a>
+{% endblock %}
+{% block content %}
+  <form class="filters" method="get">
+    <label>
+      Search party
+      <input name="q" value="{{ search }}" placeholder="Customer or supplier">
+    </label>
+    <label>
+      Type
+      <select name="type">
+        <option value="">All</option>
+        <option value="sale" {{ 'selected' if txn_type == 'sale' else '' }}>Sales</option>
+        <option value="purchase" {{ 'selected' if txn_type == 'purchase' else '' }}>Purchases</option>
+      </select>
+    </label>
+    <button class="button" type="submit">Filter</button>
+    {% if txn_type or search %}
+      <a class="button" href="{{ url_for('transactions') }}">Clear</a>
+    {% endif %}
+  </form>
+  <section class="panel">
+    {% if transactions %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Type</th><th>Party</th><th>Lines</th><th>Total</th><th>Profit</th></tr>
+          </thead>
+          <tbody>
+            {% for txn in transactions %}
+              <tr>
+                <td><a href="{{ url_for('transaction_detail', transaction_id=txn.id) }}">{{ txn.txn_date }}</a></td>
+                <td><span class="badge {{ txn.txn_type }}">{{ txn.txn_type }}</span></td>
+                <td>{{ txn.party_name }}</td>
+                <td>{{ txn.item_count }}</td>
+                <td>{{ txn.total|money }}</td>
+                <td>{{ txn.profit|money if txn.txn_type == 'sale' else '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No transactions in this view.</p>
+    {% endif %}
+  </section>
+{% endblock %}

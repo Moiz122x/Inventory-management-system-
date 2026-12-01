@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block eyebrow %}Catalog{% endblock %}
+{% block heading %}Suppliers{% endblock %}
+{% block content %}
+  <section class="panel form-panel">
+    <h2>{{ 'Edit supplier' if editing else 'New supplier' }}</h2>
+    <form method="post" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if editing %}
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="id" value="{{ editing.id }}">
+      {% endif %}
+      <label>
+        Name
+        <input name="name" value="{{ editing.name if editing else '' }}" required maxlength="120">
+      </label>
+      <label>
+        Phone
+        <input name="phone" value="{{ editing.phone if editing and editing.phone else '' }}" maxlength="40">
+      </label>
+      <label>
+        Email
+        <input name="email" type="email" value="{{ editing.email if editing and editing.email else '' }}" maxlength="120">
+      </label>
+      <button class="button primary" type="submit">{{ 'Save' if editing else 'Add supplier' }}</button>
+      {% if editing %}
+        <a class="button" href="{{ url_for('suppliers') }}">Cancel</a>
+      {% endif %}
+    </form>
+  </section>
+  <section class="panel">
+    {% if suppliers %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Phone</th><th>Email</th><th>Products</th><th>Purchases</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for supplier in suppliers %}
+              <tr>
+                <td>{{ supplier.name }}</td>
+                <td>{{ supplier.phone or '—' }}</td>
+                <td>{{ supplier.email or '—' }}</td>
+                <td>{{ supplier.product_count }}</td>
+                <td>{{ supplier.transaction_count }}</td>
+                <td class="row-actions">
+                  <a href="{{ url_for('suppliers', edit=supplier.id) }}">Edit</a>
+                  <form method="post" action="{{ url_for('delete_supplier', supplier_id=supplier.id) }}" data-confirm="Delete {{ supplier.name }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="linkish danger" type="submit">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">No suppliers yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

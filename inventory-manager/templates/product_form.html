@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
+{% block eyebrow %}Catalog{% endblock %}
+{% block heading %}{{ 'Edit product' if product else 'New product' }}{% endblock %}
+{% block content %}
+  {% set v = form_data if form_data is not none else product %}
+  {% set selected_cat = (form_data.category_id|string if form_data is not none else (product.category_id|string if product and product.category_id is not none else '')) %}
+  {% set selected_sup = (form_data.supplier_id|string if form_data is not none else (product.supplier_id|string if product and product.supplier_id is not none else '')) %}
+  <section class="panel form-panel">
+    <form method="post" class="grid-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        Name
+        <input name="name" value="{{ v.name if v else '' }}" required maxlength="120">
+      </label>
+      <label>
+        SKU
+        <input name="sku" value="{{ v.sku if v else '' }}" required maxlength="40">
+      </label>
+      <label>
+        Category
+        <select name="category_id">
+          <option value="">None</option>
+          {% for category in categories %}
+            <option value="{{ category.id }}" {{ 'selected' if selected_cat == category.id|string else '' }}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Supplier
+        <select name="supplier_id">
+          <option value="">None</option>
+          {% for supplier in suppliers %}
+            <option value="{{ supplier.id }}" {{ 'selected' if selected_sup == supplier.id|string else '' }}>{{ supplier.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Cost price
+        <input name="cost_price" type="number" min="0" step="0.01" value="{{ v.cost_price if v else '0' }}" required>
+      </label>
+      <label>
+        Sell price
+        <input name="sell_price" type="number" min="0" step="0.01" value="{{ v.sell_price if v else '0' }}" required>
+      </label>
+      {% if product %}
+        <label>
+          On hand
+          <input value="{{ product.quantity }}" disabled>
+        </label>
+      {% else %}
+        <label>
+          Opening quantity
+          <input name="quantity" type="number" min="0" step="1" value="{{ form_data.quantity if form_data is not none else '0' }}" required>
+        </label>
+      {% endif %}
+      <label>
+        Reorder level
+        <input name="reorder_level" type="number" min="0" step="1" value="{{ v.reorder_level if v else 0 }}" required>
+      </label>
+      <label class="wide">
+        Description
+        <textarea name="description" rows="3" maxlength="500">{{ v.description if v and v.description else '' }}</textarea>
+      </label>
+      <div class="form-actions wide">
+        <button class="button primary" type="submit">{{ 'Save changes' if product else 'Create product' }}</button>
+        <a class="button" href="{{ url_for('products') }}">Back</a>
+        {% if product %}
+          <a class="button" href="{{ url_for('stock') }}">Adjust stock</a>
+        {% endif %}
+      </div>
+    </form>
+    {% if product %}
+      <p class="hint">
+        Quantity changes are recorded on the Stock page so the movement history stays accurate.
+        {% if not product.is_active %}
+          This product is currently archived.
+        {% endif %}
+      </p>
+    {% endif %}
+  </section>
+{% endblock %}

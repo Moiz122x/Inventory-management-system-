@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inventory{% endblock %} · Ledger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">L</span>
+        <span>
+          <strong>Ledger</strong>
+          <small>Inventory</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="{{ 'active' if request.endpoint in ('products', 'product_new', 'product_edit') else '' }}" href="{{ url_for('products') }}">Products</a>
+        <a class="{{ 'active' if request.endpoint == 'categories' else '' }}" href="{{ url_for('categories') }}">Categories</a>
+        <a class="{{ 'active' if request.endpoint == 'suppliers' else '' }}" href="{{ url_for('suppliers') }}">Suppliers</a>
+        <a class="{{ 'active' if request.endpoint == 'customers' else '' }}" href="{{ url_for('customers') }}">Customers</a>
+        <a class="{{ 'active' if request.endpoint == 'stock' else '' }}" href="{{ url_for('stock') }}">Stock</a>
+        <a class="{{ 'active' if request.endpoint in ('transactions', 'transaction_new', 'transaction_edit', 'transaction_detail') else '' }}" href="{{ url_for('transactions') }}">Transactions</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a class="{{ 'active' if request.endpoint == 'account' else '' }}" href="{{ url_for('account') }}">{{ current_user }}</a>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="linkish" type="submit">Log out</button>
+        </form>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">{% block eyebrow %}Workspace{% endblock %}</p>
+          <h1>{% block heading %}Overview{% endblock %}</h1>
+        </div>
+        <div class="top-actions">{% block actions %}{% endblock %}</div>
+      </header>
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flashes">
+              {% for category, message in messages %}
+                <p class="flash {{ category }}">{{ message }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

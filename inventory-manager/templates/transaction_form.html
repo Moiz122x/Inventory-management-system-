@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'New' }} {{ txn_type }}{% endblock %}
+{% block eyebrow %}Books{% endblock %}
+{% block heading %}{{ 'Edit' if editing else 'New' }} {{ txn_type }}{% if editing %} #{{ request.view_args.transaction_id }}{% endif %}{% endblock %}
+{% block content %}
+  {% if products %}
+    {% set selected_party_id = (form_state.supplier_id|string if txn_type == 'purchase' else form_state.customer_id|string) if form_state else '' %}
+    <section class="panel form-panel">
+      <form method="post" action="{{ action_url }}" id="txn-form" data-price="{{ 'sell' if txn_type == 'sale' else 'cost' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="type" value="{{ txn_type }}">
+        <div class="grid-form">
+          <label>
+            {{ 'Saved customer' if txn_type == 'sale' else 'Saved supplier' }}
+            {% if txn_type == 'sale' %}
+              <select name="customer_id" id="party-select">
+                <option value="">Other / walk-in</option>
+                {% for customer in customers %}
+                  <option value="{{ customer.id }}" data-name="{{ customer.name }}" {{ 'selected' if selected_party_id == customer.id|string else '' }}>{{ customer.name }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <select name="supplier_id" id="party-select">
+                <option value="">Other supplier</option>
+                {% for supplier in suppliers %}
+                  <option value="{{ supplier.id }}" data-name="{{ supplier.name }}" {{ 'selected' if selected_party_id == supplier.id|string else '' }}>{{ supplier.name }}</option>
+                {% endfor %}
+              </select>
+            {% endif %}
+          </label>
+          <label>
+            {{ 'Customer name' if txn_type == 'sale' else 'Supplier name' }}
+            <input name="party_name" id="party-name" value="{{ form_state.party_name if form_state else '' }}" required maxlength="120">
+          </label>
+          <label>
+            Date
+            <input name="txn_date" type="date" value="{{ form_state.txn_date if form_state else today }}" required>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="lines">
+            <thead>
+              <tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Line</th><th></th></tr>
+            </thead>
+            <tbody id="line-body"></tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          <button class="button" type="button" id="add-line">Add line</button>
+          <strong id="grand-total">Total $0.00</strong>
+          <button class="button primary" type="submit">{{ 'Save changes' if editing else 'Save ' ~ txn_type }}</button>
+          <a class="button" href="{{ url_for('transaction_detail', transaction_id=request.view_args.transaction_id) if editing else url_for('transactions') }}">Cancel</a>
+        </div>
+      </form>
+      <script id="initial-lines" type="application/json">{{ (form_state['items'] if form_state else [])|tojson }}</script>
+      <template id="line-template">
+        <tr class="line-row">
+          <td>
+            <select name="product_id" class="product-select" required>
+              <option value="">Select product</option>
+              {% for product in products %}
+                <option value="{{ product.id }}" data-sell="{{ product.sell_price }}" data-cost="{{ product.cost_price }}" data-qty="{{ product.quantity }}">
+                  {{ product.name }} ({{ product.sku }}) — {{ product.quantity }} on hand
+                </option>
+              {% endfor %}
+            </select>
+          </td>
+          <td><input name="quantity" class="line-qty" type="number" min="1" step="1" value="1" required></td>
+          <td><input name="unit_price" class="line-price" type="number" min="0" step="0.01" value="0" required></td>
+          <td class="line-total">$0.00</td>
+          <td><button class="linkish danger remove-line" type="button">Remove</button></td>
+        </tr>
+      </template>
+    </section>
+  {% else %}
+    <section class="panel">
+      <p class="empty">Add or restore an active product before recording a {{ txn_type }}.</p>
+      <a class="button primary" href="{{ url_for('product_new') }}">Add product</a>
+    </section>
+  {% endif %}
+{% endblock %}

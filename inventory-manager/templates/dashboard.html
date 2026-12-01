@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}Today{% endblock %}
+{% block heading %}Inventory pulse{% endblock %}
+{% block actions %}
+  <a class="button" href="{{ url_for('transaction_new', type='sale') }}">New sale</a>
+  <a class="button primary" href="{{ url_for('transaction_new', type='purchase') }}">New purchase</a>
+{% endblock %}
+{% block content %}
+  <section class="stat-grid">
+    <article class="stat">
+      <p>Active products</p>
+      <strong>{{ stats.product_count }}</strong>
+    </article>
+    <article class="stat">
+      <p>Inventory value</p>
+      <strong>{{ stats.inventory_value|money }}</strong>
+      <span>Quantity × cost</span>
+    </article>
+    <article class="stat {{ 'alert' if stats.low_stock_count else '' }}">
+      <p>Low stock</p>
+      <strong>{{ stats.low_stock_count }}</strong>
+      <span>At or below reorder</span>
+    </article>
+    <article class="stat">
+      <p>Sales</p>
+      <strong>{{ stats.sales_total|money }}</strong>
+    </article>
+    <article class="stat">
+      <p>Purchases</p>
+      <strong>{{ stats.purchase_total|money }}</strong>
+    </article>
+    <article class="stat {{ 'good' if stats.gross_profit > 0 else '' }}">
+      <p>Gross profit</p>
+      <strong>{{ stats.gross_profit|money }}</strong>
+      <span>{{ stats.profit_margin }}% margin · COGS {{ stats.cogs_total|money }}</span>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Last 7 days</h2>
+    </div>
+    <canvas id="activity-chart" height="120"></canvas>
+  </section>
+
+  <div class="split">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Needs restock</h2>
+        <a href="{{ url_for('products', low=1) }}">View all</a>
+      </div>
+      {% if low_stock %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>On hand</th><th>Reorder</th></tr>
+            </thead>
+            <tbody>
+              {% for product in low_stock %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('product_edit', product_id=product.id) }}">{{ product.name }}</a>
+                    <small>{{ product.sku }}</small>
+                  </td>
+                  <td>{{ product.quantity }}</td>
+                  <td>{{ product.reorder_level }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">Every active product is above its reorder level.</p>
+      {% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent transactions</h2>
+        <a href="{{ url_for('transactions') }}">View all</a>
+      </div>
+      {% if recent %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>When</th><th>Type</th><th>Party</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+              {% for txn in recent %}
+                <tr>
+                  <td><a href="{{ url_for('transaction_detail', transaction_id=txn.id) }}">{{ txn.txn_date }}</a></td>
+                  <td><span class="badge {{ txn.txn_type }}">{{ txn.txn_type }}</span></td>
+                  <td>{{ txn.party_name }}</td>
+                  <td>{{ txn.total|money }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">No sales or purchases yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script id="chart-data" type="application/json">{{ series|tojson }}</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Ledger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <p class="eyebrow">Inventory manager</p>
+    <h1>Sign in to Ledger</h1>
+    <p class="lede">Track products, stock, sales, and purchases from one desk.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label>
+        Username
+        <input name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+      </label>
+      <label>
+        Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="button primary" type="submit">Sign in</button>
+    </form>
+    {% if show_default_hint %}
+      <p class="hint">First-run admin is <strong>admin</strong> / <strong>admin123</strong>. Change it from Account after you sign in.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

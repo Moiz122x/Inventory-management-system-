@@ -1,0 +1,2 @@
+# Optional future backend. Do not install for the standalone SQLite app.
+pymongo>=4.6,<5

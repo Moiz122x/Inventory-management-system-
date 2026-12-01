@@ -1,0 +1,5 @@
+{
+  "uri": "mongodb://localhost:27017",
+  "database": "inventory_manager",
+  "note": "Placeholder only. The running app uses SQLite at instance/inventory.db and does not read this file."
+}
